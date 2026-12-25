@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}{{ page.title }} - {{ config.title }}{% endblock %}
+{% block description %}{{ <description page={page} /> }}{% endblock %}
+{% block open_graph %}
+<meta property="og:type" content="article">
+<meta property="og:title" content="{{ page.title }}">
+<meta property="og:description" content="{{ <description page={page} /> }}">
+<meta property="article:published_time" content="{{ page.date }}">
+{% if page.updated %}<meta property="article:modified_time" content="{{ page.updated }}">{% endif %}
+{% if page.extra.thumbnail %}<meta property="og:image" content="{{ page.permalink | safe }}{{ page.extra.thumbnail }}">{% endif %}
+{% endblock %}
+{% block body_class %}page-plain{% endblock %}
+{% block content %}
+<main>
+  <article class="post">
+    <header class="post-head">
+      <h1 class="post-head__title">{{ page.title }}</h1>
+      <div class="post-head__sub">
+        <div class="post-head__info">
+          <span class="post-head__author"><a href="{{ get_url(path="/") | safe }}">{{ config.extra.author }}</a></span>
+          <span class="post-head__separator">·</span>
+          {{ <post_date value={page.date} /> }}
+        </div>
+        <button class="post-head__share" type="button" aria-label="링크 복사" data-copy-link>{{ <icon name="link" size={14} /> }}</button>
+      </div>
+      {% if page.taxonomies.tags %}
+      <div class="post-head__tags">{% for name in page.taxonomies.tags %}{{ <tag name={name} /> }}{% endfor %}</div>
+      {% endif %}
+    </header>
+
+    <div class="post-rail">
+      <div class="post-rail__pill">
+        <button class="post-rail__button" type="button" aria-label="링크 복사" data-copy-link>{{ <icon name="link" size={20} /> }}</button>
+      </div>
+    </div>
+
+    {% if page.toc %}
+    <div class="post-toc-rail">
+      <nav class="post-toc" aria-label="목차" data-toc>
+        {% for h1 in page.toc %}
+        <div class="post-toc__item" data-level="1"><a href="#{{ h1.id }}">{{ h1.title }}</a></div>
+        {% for h2 in h1.children %}
+        <div class="post-toc__item" data-level="2"><a href="#{{ h2.id }}">{{ h2.title }}</a></div>
+        {% for h3 in h2.children %}
+        <div class="post-toc__item" data-level="3"><a href="#{{ h3.id }}">{{ h3.title }}</a></div>
+        {% endfor %}
+        {% endfor %}
+        {% endfor %}
+      </nav>
+    </div>
+    {% endif %}
+
+    {% if page.taxonomies.series %}
+    {% set series = get_taxonomy_term(kind="series", term=page.taxonomies.series | first) %}
+    {% set series_pages = series.pages | sort(attribute="date") %}
+    {% set_global series_index = 0 %}
+    {% for item in series_pages %}{% if item.permalink == page.permalink %}{% set_global series_index = loop.index %}{% endif %}{% endfor %}
+    <section class="series-card" data-series-card>
+      <h2><a href="{{ series.permalink | safe }}">{{ series.name }}</a></h2>
+      <span class="series-card__ribbon" aria-hidden="true"></span>
+      <ol class="series-card__list" data-series-card-list hidden>
+        {% for item in series_pages %}
+        <li><a href="{{ item.permalink | safe }}"{% if loop.index == series_index %} class="is-current" aria-current="page"{% endif %}>{{ item.title }}</a></li>
+        {% endfor %}
+      </ol>
+      <div class="series-card__footer">
+        <button class="series-card__fold" type="button" aria-expanded="false" data-series-card-fold>
+          {{ <icon name="chevron-down" size={22} /> }}<span data-series-card-fold-label>목록 보기</span>
+        </button>
+        <div class="series-card__right">
+          <span class="series-card__counter">{{ series_index }}/{{ series_pages | length }}</span>
+          <div class="series-card__nav">
+            {% for item in series_pages %}{% if loop.index == series_index - 1 %}
+            <a class="series-card__nav-button" href="{{ item.permalink | safe }}" aria-label="시리즈 이전 글">{{ <icon name="chevron-left" size={18} /> }}</a>
+            {% endif %}{% endfor %}
+            {% if series_index == 1 %}
+            <span class="series-card__nav-button is-disabled" aria-hidden="true">{{ <icon name="chevron-left" size={18} /> }}</span>
+            {% endif %}
+            {% for item in series_pages %}{% if loop.index == series_index + 1 %}
+            <a class="series-card__nav-button" href="{{ item.permalink | safe }}" aria-label="시리즈 다음 글">{{ <icon name="chevron-right" size={18} /> }}</a>
+            {% endif %}{% endfor %}
+            {% if series_index == series_pages | length %}
+            <span class="series-card__nav-button is-disabled" aria-hidden="true">{{ <icon name="chevron-right" size={18} /> }}</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    {% if page.extra.thumbnail %}
+    <img class="post__thumbnail" src="{{ page.permalink | safe }}{{ page.extra.thumbnail }}" alt="{{ page.title }}">
+    {% endif %}
+
+    <div class="post__body">
+      <div class="typography">{{ page.content | safe }}</div>
+    </div>
+
+    <section class="post-profile">
+      <div class="post-profile__identity">
+        <a class="post-profile__avatar-link" href="{{ get_url(path="/") | safe }}" aria-label="{{ config.extra.author }} 프로필">{{ <avatar class="post-profile__avatar" /> }}</a>
+        <div>
+          <div class="post-profile__name"><a href="{{ get_url(path="/") | safe }}">{{ config.extra.author }}</a></div>
+          {% if config.extra.bio %}<p class="post-profile__bio">{{ config.extra.bio }}</p>{% endif %}
+        </div>
+      </div>
+      <div class="post-profile__divider"></div>
+      <div class="post-profile__links">{{ <social_links size={28} /> }}</div>
+    </section>
+
+    {% if page.lower or page.higher %}
+    <nav class="post-nav" aria-label="연관 포스트">
+      <div class="post-nav__slot">
+        {# Sorted by date, `higher` is the older post and `lower` the newer one. #}
+        {% if page.higher %}
+        <a class="post-nav__card" href="{{ page.higher.permalink | safe }}">
+          <span class="post-nav__icon">{{ <icon name="arrow-left" size={20} /> }}</span>
+          <span class="post-nav__text"><span class="post-nav__label">이전 포스트</span><strong>{{ page.higher.title }}</strong></span>
+        </a>
+        {% endif %}
+      </div>
+      <div class="post-nav__slot">
+        {% if page.lower %}
+        <a class="post-nav__card post-nav__card--next" href="{{ page.lower.permalink | safe }}">
+          <span class="post-nav__icon">{{ <icon name="arrow-right" size={20} /> }}</span>
+          <span class="post-nav__text"><span class="post-nav__label">다음 포스트</span><strong>{{ page.lower.title }}</strong></span>
+        </a>
+        {% endif %}
+      </div>
+    </nav>
+    {% endif %}
+  </article>
+</main>
+{% endblock %}

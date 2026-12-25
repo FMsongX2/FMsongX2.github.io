@@ -1,0 +1,50 @@
+base_url = "https://fmsongx2.github.io"
+title = "FMsongX2.log"
+description = "양하정의 개발 블로그"
+default_language = "ko"
+
+compile_sass = true
+generate_feeds = true
+feed_filenames = ["atom.xml"]
+build_search_index = true
+
+# Posts are plain Markdown: `{{ }}` and `{% %}` in them are text, not template code.
+skip_content_templating = ["**/*.md"]
+
+taxonomies = [
+    { name = "tags" },
+    { name = "series" },
+]
+# Tag and series pages live under /posts/ so that /series/ can be an ordinary page
+# that also renders while no series exists yet.
+taxonomy_root = "posts"
+
+[markdown]
+external_links_target_blank = true
+
+[markdown.highlighting]
+style = "class"
+light_theme = "one-light"
+dark_theme = "one-dark-pro"
+
+# Keep Korean in post, tag, series and heading URLs.
+[slugify]
+paths = "safe"
+taxonomies = "safe"
+anchors = "safe"
+
+[search]
+index_format = "fuse_json"
+include_description = true
+include_content = true
+
+[extra]
+# Profile shown on every page.
+author = "양하정"
+bio = ""
+# Absolute URL, or a path inside `static/`. Empty shows the first letter of `author`.
+avatar = "https://github.com/FMsongX2.png?size=256"
+# Social links; empty values are hidden.
+github = "FMsongX2"
+email = ""
+homepage = ""

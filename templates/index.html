@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block body_class %}page-plain{% endblock %}
+{% block content %}
+<main class="container">
+  {{ <profile active="posts" /> }}
+  {% set posts_section = get_section(path="posts/_index.md") %}
+  {% set posts = posts_section.pages %}
+  {% set active_tag = "" %}
+  {% include "partials/post_list.html" %}
+</main>
+{% endblock %}

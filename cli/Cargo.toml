@@ -1,0 +1,21 @@
+[package]
+name = "blog-cli"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Zola 정적 블로그의 글을 관리하는 CLI"
+publish = false
+
+[[bin]]
+name = "blog"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.6", features = ["derive"] }
+jiff = "1.1"
+percent-encoding = "2.3"
+pulldown-cmark = { version = "0.13", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3.27"
+toml_edit = "0.25"

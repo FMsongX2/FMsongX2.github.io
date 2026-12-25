@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ term.name }} - {{ config.title }}{% endblock %}
+{% block body_class %}page-plain{% endblock %}
+{% block content %}
+<main class="container">
+  {{ <profile active="posts" /> }}
+  {% set posts = term.pages %}
+  {% set active_tag = term.name %}
+  {% include "partials/post_list.html" %}
+</main>
+{% endblock %}

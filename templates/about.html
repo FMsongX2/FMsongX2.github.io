@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}소개 - {{ config.title }}{% endblock %}
+{% block body_class %}page-plain{% endblock %}
+{% block content %}
+<main class="container">
+  {{ <profile active="about" /> }}
+  {% if page.content | trim %}
+  <div class="typography">{{ page.content | safe }}</div>
+  {% else %}
+  <p class="empty">소개가 작성되지 않았습니다.</p>
+  {% endif %}
+</main>
+{% endblock %}
