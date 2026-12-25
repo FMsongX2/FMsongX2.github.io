@@ -1,4 +1,4 @@
-# FMsongX2.log
+# hajung.log
 
 <https://fmsongx2.github.io> 블로그의 원본입니다. [Zola](https://www.getzola.org) 0.23.6으로 빌드하고, `main`에 푸시하면 GitHub Actions가 GitHub Pages에 배포합니다. 화면은 velog의 개인 블로그 화면을 따릅니다.
 
