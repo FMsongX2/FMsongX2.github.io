@@ -40,7 +40,7 @@ include_content = true
 
 [extra]
 # Profile shown on every page.
-author = "양하정"
+author = "Hajung Yang"
 bio = ""
 # Absolute URL, or a path inside `static/`. Empty shows the first letter of `author`.
 avatar = "https://github.com/FMsongX2.png?size=256"
