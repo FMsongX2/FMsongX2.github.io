@@ -11,7 +11,7 @@ use crate::error::{Error, Result};
 use crate::git::Git;
 use crate::html;
 use crate::post::Post;
-use crate::site::Site;
+use crate::site::{validate_slug, Site};
 use crate::time;
 
 const POLL_INTERVAL: Duration = Duration::from_secs(10);
@@ -35,7 +35,7 @@ pub struct PublishOptions {
 }
 
 pub fn publish(site: &Site, slug: &str, options: &PublishOptions) -> Result<Outcome> {
-    let git = Git { root: &site.root };
+    let git = preflight(site, slug, options.push)?;
     let report = check::run(site, Some(slug), true)?;
     if !report.ok {
         return Err(Error::new(
@@ -55,6 +55,7 @@ pub fn publish(site: &Site, slug: &str, options: &PublishOptions) -> Result<Outc
         post.remove_root("draft")?;
         if !options.keep_date {
             post.set_root("date", time::now()?);
+            post.remove_root("updated")?;
         }
         ("publish", "Publish")
     } else {
@@ -68,7 +69,7 @@ pub fn publish(site: &Site, slug: &str, options: &PublishOptions) -> Result<Outc
         post.set_root("updated", time::now()?);
         ("update", "Update")
     };
-    let commit = commit(&git, slug, &post, &format!("{label}: {title}"))?;
+    let commit = commit(site, &git, slug, &post, &format!("{label}: {title}"))?;
     if options.push {
         push(&git, &commit)?;
     }
@@ -88,7 +89,7 @@ pub fn publish(site: &Site, slug: &str, options: &PublishOptions) -> Result<Outc
 }
 
 pub fn unpublish(site: &Site, slug: &str, push_commit: bool) -> Result<Outcome> {
-    let git = Git { root: &site.root };
+    let git = preflight(site, slug, push_commit)?;
     let mut post = Post::load(site, slug)?;
     let info = post.info()?;
     if info.draft {
@@ -100,7 +101,7 @@ pub fn unpublish(site: &Site, slug: &str, push_commit: bool) -> Result<Outcome> 
     }
     post.set_root("draft", true);
     let title = info.title.unwrap_or_else(|| slug.to_owned());
-    let commit = commit(&git, slug, &post, &format!("Unpublish: {title}"))?;
+    let commit = commit(site, &git, slug, &post, &format!("Unpublish: {title}"))?;
     if push_commit {
         push(&git, &commit)?;
     }
@@ -114,17 +115,56 @@ pub fn unpublish(site: &Site, slug: &str, push_commit: bool) -> Result<Outcome> 
     })
 }
 
-/// 바꾼 글을 저장하고 커밋한 뒤 커밋 해시를 돌려준다. 커밋하지 못하면 파일과 스테이징을 되돌린다.
-fn commit(git: &Git, slug: &str, post: &Post, message: &str) -> Result<String> {
-    post.save()
-        .and_then(|()| git.commit_bundle(slug, message))
-        .map_err(|mut error| {
-            let restored = post.restore().and(git.unstage_bundle(slug));
-            if let Err(failed) = restored {
-                error.message += &format!(" (되돌리기 실패: {})", failed.message);
-            }
-            error
-        })?;
+fn preflight<'a>(site: &'a Site, slug: &str, push: bool) -> Result<Git<'a>> {
+    validate_slug(slug)?;
+    let git = Git { root: &site.root };
+    if git.has_staged_changes(slug)? {
+        return Err(Error::new(
+            "STAGED_CHANGES",
+            format!("글 폴더에 스테이징된 변경이 있습니다: {slug}"),
+            "해당 변경을 먼저 커밋하거나 스테이징에서 빼세요.",
+        ));
+    }
+    if push
+        && site.root.join(".github/workflows/deploy.yml").is_file()
+        && git.branch()?.as_deref() != Some("main")
+    {
+        return Err(Error::new(
+            "WRONG_BRANCH",
+            "배포하려면 main 브랜치에서 푸시해야 합니다.",
+            "main으로 전환하거나 로컬 커밋만 하려면 --no-push를 쓰세요.",
+        ));
+    }
+    Ok(git)
+}
+
+fn commit(site: &Site, git: &Git, slug: &str, post: &Post, message: &str) -> Result<String> {
+    let build = post
+        .save()
+        .and_then(|()| check::production_build_problem(site));
+    match build {
+        Ok(None) => {}
+        Ok(Some(problem)) => {
+            post.restore()?;
+            return Err(Error::new(
+                "CHECK_FAILED",
+                "초안을 제외한 사이트 빌드에 실패했습니다.",
+                "details의 문제를 고친 뒤 다시 실행하세요.",
+            )
+            .with_details(json!([problem])));
+        }
+        Err(error) => {
+            post.restore()?;
+            return Err(error);
+        }
+    }
+    git.commit_bundle(slug, message).map_err(|mut error| {
+        let restored = post.restore().and(git.unstage_bundle(slug));
+        if let Err(failed) = restored {
+            error.message += &format!(" (되돌리기 실패: {})", failed.message);
+        }
+        error
+    })?;
     git.head()
 }
 

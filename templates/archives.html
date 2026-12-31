@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}아카이브 | {{ config.title }}{% endblock %}
+{% block breadcrumb %}<span><a href="{{ get_url(path="/") | safe }}">홈</a></span><span>아카이브</span>{% endblock %}
+{% block topbar_title %}아카이브{% endblock %}
+{% block content %}
+<article class="px-1">
+  <h1 class="dynamic-title">아카이브</h1>
+  <div class="content">
+    {% set posts = get_section(path="posts/_index.md") %}
+    {% if posts.pages | length == 0 %}
+    <p class="text-muted mt-3">아직 작성된 글이 없습니다.</p>
+    {% else %}
+    <div id="archives" class="pl-xl-3">
+      {% for page in posts.pages %}
+      {% set first_of_year = loop.first or posts.pages[loop.index0 - 1].year != page.year %}
+      {% if first_of_year %}
+      {% if not loop.first %}</ul>{% endif %}
+      <time class="year lead d-block">{{ page.year }}</time>
+      <ul class="list-unstyled">
+      {% endif %}
+        <li>
+          <span class="date day">{{ page.date | date(format="%d") }}</span>
+          <span class="date month small text-muted ms-1">{{ page.date | date(format="/ %m") }}</span>
+          <a href="{{ page.permalink | safe }}">{{ page.title }}</a>
+        </li>
+      {% if loop.last %}</ul>{% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</article>
+{% endblock %}

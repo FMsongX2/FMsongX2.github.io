@@ -23,7 +23,7 @@ impl Blog {
         blog.write(
             "config.toml",
             &format!(
-                "base_url = \"{base_url}\"\ntaxonomies = [{{ name = \"tags\" }}, {{ name = \"series\" }}]\n\n[slugify]\npaths = \"safe\"\ntaxonomies = \"safe\"\n"
+                "base_url = \"{base_url}\"\ntaxonomies = [{{ name = \"tags\" }}, {{ name = \"categories\" }}]\n\n[slugify]\npaths = \"safe\"\ntaxonomies = \"safe\"\n"
             ),
         );
         blog.write("content/posts/_index.md", "+++\nsort_by = \"date\"\n+++\n");
@@ -33,8 +33,8 @@ impl Blog {
             "section",
             "tags/list",
             "tags/single",
-            "series/list",
-            "series/single",
+            "categories/list",
+            "categories/single",
         ] {
             blog.write(&format!("templates/{name}.html"), "ok");
         }

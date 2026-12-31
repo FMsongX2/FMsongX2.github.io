@@ -1,13 +1,12 @@
 {% extends "base.html" %}
-{% block title %}소개 - {{ config.title }}{% endblock %}
-{% block body_class %}page-plain{% endblock %}
+{% block title %}정보 | {{ config.title }}{% endblock %}
+{% block breadcrumb %}<span><a href="{{ get_url(path="/") | safe }}">홈</a></span><span>정보</span>{% endblock %}
+{% block topbar_title %}정보{% endblock %}
 {% block content %}
-<main class="container">
-  {{ <profile active="about" /> }}
-  {% if page.content | trim %}
-  <div class="typography">{{ page.content | safe }}</div>
-  {% else %}
-  <p class="empty">소개가 작성되지 않았습니다.</p>
-  {% endif %}
-</main>
+<article class="px-1">
+  <h1 class="dynamic-title">정보</h1>
+  <div class="content">
+    {{ section.content | safe }}
+  </div>
+</article>
 {% endblock %}

@@ -1,14 +1,15 @@
 # Third-party notices
 
-## velog
+## Chirpy
 
-The layout, colors and spacing of this site follow [velog](https://github.com/velog-io/velog).
-The velog name and logo are not used.
+The layout and the stylesheets in `styles/chirpy/` are from
+[jekyll-theme-chirpy](https://github.com/cotes2020/jekyll-theme-chirpy) 7.6.0. The templates in
+`templates/` are a Zola port of its layouts, and `static/style.css` is compiled from its styles.
 
 ```
-MIT License
+The MIT License (MIT)
 
-Copyright (c) 2024 Chaf, Inc.
+Copyright (c) 2019 Cotes Chung
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -29,22 +30,28 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Bootstrap
+
+`styles/chirpy/vendors/_bootstrap.scss` and `static/style.css` contain
+[Bootstrap](https://github.com/twbs/bootstrap) 5.3.8 (MIT License, Copyright 2011-2025 The Bootstrap
+Authors).
+
 ## Zola
 
 The site is built with [Zola](https://github.com/getzola/zola) (EUPL-1.2). Zola is used as an
 unmodified tool and is not distributed with this repository.
 
-## Lucide
+## Loaded from CDNs
 
-Stroke icons in `templates/components.html` are from [Lucide](https://lucide.dev) (ISC License,
-Copyright (c) Lucide Contributors).
+[Font Awesome Free](https://fontawesome.com/license/free) icons, and the Lato and Source Sans Pro
+fonts (SIL Open Font License 1.1) from Google Fonts, are linked and not included in this repository.
 
-## Material Icons
+## Logos
 
-The home and mail icons in `templates/components.html` are from
-[Material Icons](https://github.com/google/material-design-icons) (Apache License 2.0).
+The covers in `static/covers/` place the official logos, resized but otherwise unmodified, on a white background. They only
+identify the technology a post is about; this blog is not affiliated with or endorsed by their owners.
 
-## Fira Mono
-
-`static/fonts/fira-mono-*.woff2` are [Fira Mono](https://github.com/mozilla/Fira)
-(SIL Open Font License 1.1, Copyright (c) Mozilla Foundation and Telefonica S.A.).
+- `gcp.png`: Google Cloud icon used on [cloud.google.com](https://cloud.google.com)
+  (`https://www.gstatic.com/bricks/image/720624ce-2196-48d4-9963-a31aa86bdfbc.webp`). Google Cloud is a trademark of Google LLC.
+- `kubernetes.png`: Kubernetes logo from [cncf/artwork](https://github.com/cncf/artwork). Kubernetes is
+  a registered trademark of The Linux Foundation.

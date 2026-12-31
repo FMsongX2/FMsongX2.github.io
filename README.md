@@ -1,6 +1,6 @@
 # hajung.log
 
-<https://fmsongx2.github.io> 블로그의 원본입니다. [Zola](https://www.getzola.org) 0.23.6으로 빌드하고, `main`에 푸시하면 GitHub Actions가 GitHub Pages에 배포합니다. 화면은 velog의 개인 블로그 화면을 따릅니다.
+<https://fmsongx2.github.io> 블로그의 원본입니다. [Zola](https://www.getzola.org) 0.23.6으로 빌드하고, `main`에 푸시하면 GitHub Actions가 GitHub Pages에 배포합니다. 화면은 [Chirpy](https://github.com/cotes2020/jekyll-theme-chirpy) 테마를 Zola로 옮긴 것입니다.
 
 ## 구조
 
@@ -8,8 +8,8 @@
 |---|---|
 | `config.toml` | 사이트 주소, 블로그 제목, 프로필(`[extra]`) |
 | `content/posts/<slug>/index.md` | 글. 이미지는 같은 폴더에 둡니다. |
-| `content/about.md` | 소개 탭 본문 |
-| `templates/`, `sass/`, `static/` | 화면 |
+| `content/about/_index.md` | 정보 탭 본문 |
+| `templates/`, `styles/`, `static/` | 화면. `static/style.css`는 `styles/`에서 만든 파일입니다. |
 | `cli/` | 글을 관리하는 `blog` CLI ([사용법](cli/README.md)) |
 
 ## 글 쓰기
@@ -33,8 +33,8 @@ description = "목록에 보이는 소개글"
 draft = true
 
 [taxonomies]
-tags = ["rust", "zola"]
-series = ["시리즈 이름"]
+categories = ["Cloud"]
+tags = ["gcp", "iam"]
 
 [extra]
 thumbnail = "cover.png"
@@ -43,17 +43,25 @@ thumbnail = "cover.png"
 
 `draft = true`인 글은 배포되지 않습니다. 글 본문의 `{{ }}`와 `{% %}`는 템플릿으로 처리하지 않고 그대로 보여 줍니다.
 
+## 스타일 수정
+
+이 블로그만의 스타일은 `styles/style.scss`에 적고, 원본인 `styles/chirpy/`는 고치지 않습니다. 고친 뒤 컴파일해서 `static/style.css`까지 커밋합니다. Zola에 내장된 Sass 컴파일러는 Chirpy 스타일의 일부 규칙을 빠뜨려서 쓰지 않습니다.
+
+```sh
+npx sass@2.3.0 --no-source-map --style=compressed styles/style.scss static/style.css
+```
+
 ## 주소
 
 | 화면 | 주소 |
 |---|---|
-| 글 목록 | `/` |
+| 글 목록 | `/`, `/page/2/` |
 | 글 | `/posts/<slug>/` |
-| 태그별 글 | `/posts/tags/<태그>/` |
-| 시리즈 목록 | `/series/` |
-| 시리즈 | `/posts/series/<이름>/` |
-| 소개 | `/about/` |
+| 카테고리 목록과 카테고리 | `/categories/`, `/posts/categories/<이름>/` |
+| 태그 목록과 태그 | `/tags/`, `/posts/tags/<태그>/` |
+| 아카이브 | `/archives/` |
+| 정보 | `/about/` |
 
 ## 라이선스
 
-외부에서 가져온 디자인, 아이콘, 글꼴의 출처와 라이선스는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 있습니다.
+외부에서 가져온 테마, 아이콘, 글꼴의 출처와 라이선스는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 있습니다.

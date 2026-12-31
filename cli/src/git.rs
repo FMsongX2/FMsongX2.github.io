@@ -27,6 +27,12 @@ impl Git<'_> {
         self.run(&["push"]).map(drop)
     }
 
+    pub fn has_staged_changes(&self, slug: &str) -> Result<bool> {
+        Ok(!self
+            .run(&["diff", "--cached", "--name-only", "--", &bundle_path(slug)])?
+            .is_empty())
+    }
+
     pub fn bundle_changed(&self, slug: &str) -> Result<bool> {
         Ok(!self.status(&bundle_path(slug))?.is_empty())
     }

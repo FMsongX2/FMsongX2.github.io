@@ -1,0 +1,56 @@
+{% set path = current_path or "" %}
+{% set avatar = config.extra.avatar %}
+<aside aria-label="Sidebar" id="sidebar" class="d-flex flex-column align-items-end">
+  <header class="profile-wrapper">
+    <a href="{{ get_url(path="/") | safe }}" id="avatar" class="rounded-circle">
+      {%- if avatar -%}
+      <img src="{% if "://" in avatar %}{{ avatar }}{% else %}{{ get_url(path=avatar) }}{% endif %}" width="112" height="112" alt="avatar" onerror="this.style.display='none'">
+      {%- endif -%}
+    </a>
+    <a class="site-title d-block" href="{{ get_url(path="/") | safe }}">{{ config.title }}</a>
+    <p class="site-subtitle fst-italic mb-0">{{ config.extra.tagline }}</p>
+  </header>
+
+  <nav class="flex-column flex-grow-1 w-100 ps-0">
+    <ul class="nav">
+      <li class="nav-item{% if path == "/" or path is starting_with(pat="/page/") %} active{% endif %}">
+        <a href="{{ get_url(path="/") | safe }}" class="nav-link"><i class="fa-fw fas fa-home"></i><span>홈</span></a>
+      </li>
+      <li class="nav-item{% if path == "/categories/" or path is starting_with(pat="/posts/categories/") %} active{% endif %}">
+        <a href="{{ get_url(path="categories") | safe }}/" class="nav-link"><i class="fa-fw fas fa-stream"></i><span>카테고리</span></a>
+      </li>
+      <li class="nav-item{% if path == "/tags/" or path is starting_with(pat="/posts/tags/") %} active{% endif %}">
+        <a href="{{ get_url(path="tags") | safe }}/" class="nav-link"><i class="fa-fw fas fa-tags"></i><span>태그</span></a>
+      </li>
+      <li class="nav-item{% if path == "/archives/" %} active{% endif %}">
+        <a href="{{ get_url(path="archives") | safe }}/" class="nav-link"><i class="fa-fw fas fa-archive"></i><span>아카이브</span></a>
+      </li>
+      <li class="nav-item{% if path == "/about/" %} active{% endif %}">
+        <a href="{{ get_url(path="about") | safe }}/" class="nav-link"><i class="fa-fw fas fa-info-circle"></i><span>정보</span></a>
+      </li>
+    </ul>
+  </nav>
+
+  <div class="sidebar-bottom d-flex flex-wrap align-items-center w-100">
+    <div class="btn-group dropup">
+      <button type="button" class="btn btn-link nav-link" aria-label="Switch Mode" aria-haspopup="true" aria-expanded="false" id="mode-toggle">
+        <i class="fa-regular fa-sun" data-theme-mode="light"></i>
+        <i class="fa-regular fa-moon" data-theme-mode="dark"></i>
+        <i class="fa-solid fa-display" data-theme-mode="system"></i>
+      </button>
+      <ul class="dropdown-menu rounded-3 mb-1 p-1">
+        <li><button class="dropdown-item d-flex align-items-center" type="button" data-theme-mode="light"><i class="fa-regular fa-sun" data-theme-mode="light"></i>라이트</button></li>
+        <li><button class="dropdown-item d-flex align-items-center" type="button" data-theme-mode="dark"><i class="fa-regular fa-moon" data-theme-mode="dark"></i>다크</button></li>
+        <li><button class="dropdown-item d-flex align-items-center" type="button" data-theme-mode="system"><i class="fa-solid fa-display" data-theme-mode="system"></i>시스템</button></li>
+      </ul>
+    </div>
+    <span class="icon-border"></span>
+    {% if config.extra.github %}
+    <a href="https://github.com/{{ config.extra.github }}" aria-label="github" target="_blank" rel="noopener noreferrer"><i class="fab fa-github"></i></a>
+    {% endif %}
+    {% if config.extra.email %}
+    <a href="mailto:{{ config.extra.email }}" aria-label="email"><i class="fas fa-envelope"></i></a>
+    {% endif %}
+    <a href="{{ get_url(path="atom.xml") | safe }}" aria-label="rss"><i class="fas fa-rss"></i></a>
+  </div>
+</aside>

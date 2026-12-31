@@ -7,11 +7,11 @@ use std::process::Command;
 
 use serde::Serialize;
 
-use crate::check::is_bundle_file;
+use crate::check::is_thumbnail_file;
 use crate::error::{Error, Result};
 use crate::git::Git;
 use crate::post::{Post, PostInfo};
-use crate::site::Site;
+use crate::site::{valid_taxonomy_term, Site};
 use crate::time;
 use crate::{ListArgs, NewArgs, SetFields};
 
@@ -52,8 +52,8 @@ pub fn new(site: &Site, args: &NewArgs) -> Result<PostInfo> {
     if !tags.is_empty() {
         post.set_tags(&tags)?;
     }
-    if let Some(series) = &args.series {
-        post.set_series(required_line("--series", series)?)?;
+    if let Some(category) = &args.category {
+        post.set_category(taxonomy_term(required_line("--category", category)?)?)?;
     }
     if let Some(file) = &args.file {
         post.set_body(&read_body(file)?);
@@ -83,9 +83,9 @@ pub fn list(site: &Site, args: &ListArgs) -> Result<PostList> {
             && !(args.published && post.draft)
             && args.tag.as_ref().is_none_or(|tag| post.tags.contains(tag))
             && args
-                .series
+                .category
                 .as_ref()
-                .is_none_or(|series| post.series.contains(series))
+                .is_none_or(|category| post.category.contains(category))
     });
     posts.sort_by_cached_key(|post| Reverse(post.date.as_deref().and_then(time::instant)));
     Ok(PostList {
@@ -116,20 +116,20 @@ pub fn set(site: &Site, slug: &str, fields: &SetFields) -> Result<PostInfo> {
     if let Some(tags) = &fields.tag {
         post.set_tags(&clean_tags(tags)?)?;
     }
-    if let Some(series) = &fields.series {
-        post.set_series(required_line("--series", series)?)?;
+    if let Some(category) = &fields.category {
+        post.set_category(taxonomy_term(required_line("--category", category)?)?)?;
     }
-    if fields.no_series {
-        post.remove_series()?;
+    if fields.no_category {
+        post.remove_category()?;
     }
     if let Some(date) = &fields.date {
         post.set_root("date", time::parse_rfc3339(date)?);
     }
     if let Some(file) = &fields.thumbnail {
-        if !is_bundle_file(&site.bundle_dir(slug), file) {
+        if !is_thumbnail_file(site, slug, file) {
             return Err(Error::usage(
-                format!("글 폴더에 없는 파일입니다: {file}"),
-                "이미지를 index.md 옆에 두고 파일 이름을 대소문자까지 맞게 쓰세요.",
+                format!("썸네일로 쓸 수 없는 경로입니다: {file}"),
+                "이미지를 index.md 옆에 두거나 static/covers/ 안의 공용 로고(예: covers/gcp.png)를 대소문자까지 맞게 쓰세요.",
             ));
         }
         post.set_thumbnail(file)?;
@@ -204,10 +204,20 @@ fn required_line<'a>(option: &str, value: &'a str) -> Result<&'a str> {
     Ok(value)
 }
 
+fn taxonomy_term(term: &str) -> Result<&str> {
+    if !valid_taxonomy_term(term) {
+        return Err(Error::usage(
+            format!("URL에 쓸 수 없는 태그 또는 카테고리입니다: {term}"),
+            "`# % / ? \\`와 제어 문자를 빼세요.",
+        ));
+    }
+    Ok(term)
+}
+
 fn clean_tags(tags: &[String]) -> Result<Vec<String>> {
     let mut clean: Vec<String> = Vec::new();
     for tag in tags {
-        let tag = single_line("--tag", tag)?;
+        let tag = taxonomy_term(single_line("--tag", tag)?)?;
         if !tag.is_empty() && !clean.iter().any(|seen| seen == tag) {
             clean.push(tag.to_owned());
         }

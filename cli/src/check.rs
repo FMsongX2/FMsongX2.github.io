@@ -11,7 +11,7 @@ use crate::bundle;
 use crate::error::{Error, Result, BAD_FRONT_MATTER};
 use crate::html;
 use crate::post::Post;
-use crate::site::Site;
+use crate::site::{valid_taxonomy_term, Site};
 
 const MAX_DESCRIPTION: usize = 150;
 
@@ -49,7 +49,7 @@ pub fn run(site: &Site, slug: Option<&str>, build: bool) -> Result<Report> {
         }));
     }
     if build {
-        problems.extend(build_problem(site)?);
+        problems.extend(build_problem(site, true)?);
     }
     Ok(Report {
         ok: problems.is_empty(),
@@ -75,20 +75,34 @@ fn check_post(site: &Site, slug: &str, post: &Post) -> Result<Vec<(&'static str,
             format!("description은 {MAX_DESCRIPTION}자 이하여야 합니다. 현재 {length}자입니다."),
         ));
     }
-    if info.series.len() > 1 {
+    if info.category.len() > 1 {
         problems.push((
-            "TOO_MANY_SERIES",
-            format!("series는 하나만 쓸 수 있습니다: {}", info.series.join(", ")),
+            "TOO_MANY_CATEGORIES",
+            format!(
+                "categories는 하나만 쓸 수 있습니다: {}",
+                info.category.join(", ")
+            ),
         ));
     }
-    if let Some(file) = info.thumbnail.filter(|file| !is_bundle_file(&dir, file)) {
+    for term in info.category.iter().chain(&info.tags) {
+        if !valid_taxonomy_term(term) {
+            problems.push((
+                "INVALID_TAXONOMY_TERM",
+                format!("URL에 쓸 수 없는 태그 또는 카테고리입니다: {term:?}"),
+            ));
+        }
+    }
+    if let Some(file) = info
+        .thumbnail
+        .filter(|file| !is_thumbnail_file(site, slug, file))
+    {
         problems.push((
             "MISSING_THUMBNAIL",
-            format!("extra.thumbnail 파일이 글 폴더에 없습니다: {file}"),
+            format!("extra.thumbnail 경로가 잘못되었거나 파일이 없습니다: {file}"),
         ));
     }
     for target in relative_targets(post.body()) {
-        if !bundle::contains(&dir, &target) {
+        if !is_bundle_file(&dir, &target) {
             problems.push((
                 "MISSING_FILE",
                 format!("본문이 가리키는 파일이 글 폴더에 없습니다(대소문자 구분): {target}"),
@@ -100,6 +114,23 @@ fn check_post(site: &Site, slug: &str, post: &Post) -> Result<Vec<(&'static str,
 
 pub fn is_bundle_file(dir: &Path, file: &str) -> bool {
     bundle::contains(dir, file) && dir.join(file).is_file()
+}
+
+pub fn is_thumbnail_file(site: &Site, slug: &str, file: &str) -> bool {
+    if file.contains(['#', '?', '%', '"', '\'', '<', '>', '\\'])
+        || file.contains(|c: char| c.is_whitespace() || c.is_control())
+        || file
+            .as_bytes()
+            .last_chunk::<3>()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case(b".md"))
+    {
+        return false;
+    }
+    if let Some(rel) = file.strip_prefix("covers/") {
+        let assets = site.root.join("static");
+        return bundle::contains(&assets, "covers") && is_bundle_file(&assets.join("covers"), rel);
+    }
+    is_bundle_file(&site.bundle_dir(slug), file)
 }
 
 /// 본문의 이미지와 링크 중 글 폴더 안의 파일을 가리켜야 하는 경로.
@@ -150,10 +181,19 @@ fn relative_path(target: &str) -> Option<String> {
     Some(percent_decode_str(path).decode_utf8_lossy().into_owned())
 }
 
-fn build_problem(site: &Site) -> Result<Option<Problem>> {
+pub fn production_build_problem(site: &Site) -> Result<Option<Problem>> {
+    build_problem(site, false)
+}
+
+fn build_problem(site: &Site, drafts: bool) -> Result<Option<Problem>> {
     let out = tempfile::tempdir().map_err(|e| Error::io("임시 폴더", &e))?;
-    let result = Command::new("zola")
-        .args(["build", "--drafts", "--force", "-o"])
+    let mut command = Command::new("zola");
+    command.arg("build");
+    if drafts {
+        command.arg("--drafts");
+    }
+    let result = command
+        .args(["--force", "-o"])
         .arg(out.path())
         .current_dir(&site.root)
         .env("NO_COLOR", "1")

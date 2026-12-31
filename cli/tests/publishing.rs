@@ -108,6 +108,87 @@ fn publish_refuses_a_post_that_fails_the_check() {
     assert_eq!(blog.git(&["rev-list", "--count", "HEAD"]).trim(), "1");
 }
 
+fn assert_production_failure(blog: &Blog, action: &str, slug: &str) {
+    let path = format!("content/posts/{slug}/index.md");
+    let before = blog.read(&path);
+    let head = blog.git(&["rev-parse", "HEAD"]);
+    let (exit, error) = blog.fail(&[action, slug]);
+    assert_eq!((exit, &error["code"]), (1, &json!("CHECK_FAILED")));
+    assert_eq!(error["details"][0]["code"], "BUILD_FAILED");
+    assert_eq!(blog.read(&path), before);
+    assert_eq!(blog.git(&["rev-parse", "HEAD"]), head);
+    assert_eq!(blog.git(&["diff", "--cached", "--name-only"]), "");
+}
+
+#[test]
+fn publish_restores_draft_linking_to_another_draft() {
+    let blog = Blog::new();
+    blog.ok(&["new", "b", "--title", "B"]);
+    blog.ok_with_stdin(
+        &["new", "a", "--title", "A", "--file", "-"],
+        "[B](@/posts/b/index.md)",
+    );
+    assert_eq!(blog.ok(&["check", "a"])["ok"], true);
+    assert_production_failure(&blog, "publish", "a");
+}
+
+#[test]
+fn unpublish_restores_target_of_published_link() {
+    let blog = Blog::new();
+    publish_new(&blog, "b", "B");
+    blog.ok_with_stdin(
+        &["new", "a", "--title", "A", "--file", "-"],
+        "[B](@/posts/b/index.md)",
+    );
+    blog.ok(&["publish", "a"]);
+    assert_production_failure(&blog, "unpublish", "b");
+}
+
+#[test]
+fn staged_bundle_changes_survive_both_commands() {
+    let blog = Blog::new();
+    publish_new(&blog, "a", "A");
+    let path = "content/posts/a/index.md";
+    blog.ok(&["set", "a", "--title", "staged"]);
+    blog.git(&["add", path]);
+    let staged = blog.read(path);
+    blog.ok(&["set", "a", "--title", "working"]);
+    let working = blog.read(path);
+    for action in ["publish", "unpublish"] {
+        assert_eq!(blog.fail(&[action, "a"]).1["code"], "STAGED_CHANGES");
+        assert_eq!(blog.git(&["show", ":content/posts/a/index.md"]), staged);
+        assert_eq!(blog.read(path), working);
+    }
+}
+
+#[test]
+fn deploy_workflow_requires_main_for_push_only() {
+    let blog = Blog::new();
+    blog.write(".github/workflows/deploy.yml", "on: push\n");
+    publish_new(&blog, "b", "B");
+    blog.ok(&["new", "a", "--title", "A"]);
+    let head = blog.git(&["rev-parse", "HEAD"]);
+    for switch in [&["switch", "-c", "feature"][..], &["switch", "--detach"]] {
+        blog.git(switch);
+        for args in [["publish", "a"], ["unpublish", "b"]] {
+            assert_eq!(blog.fail(&args).1["code"], "WRONG_BRANCH");
+            assert_eq!(blog.git(&["rev-parse", "HEAD"]), head);
+        }
+    }
+    assert_eq!(blog.ok(&["publish", "a", "--no-push"])["pushed"], false);
+}
+
+#[test]
+fn publishing_draft_with_new_date_clears_updated() {
+    let blog = Blog::new();
+    blog.write(
+        "content/posts/a/index.md",
+        "+++\ntitle = 'A'\ndate = 2020-01-01\nupdated = 2020-01-02\ndraft = true\n+++\n",
+    );
+    blog.ok(&["publish", "a"]);
+    assert_eq!(blog.ok(&["show", "a"])["updated"], Value::Null);
+}
+
 #[test]
 fn failed_commit_restores_the_post() {
     let blog = Blog::new();

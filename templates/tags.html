@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}태그 | {{ config.title }}{% endblock %}
+{% block breadcrumb %}<span><a href="{{ get_url(path="/") | safe }}">홈</a></span><span>태그</span>{% endblock %}
+{% block topbar_title %}태그{% endblock %}
+{% block content %}
+<article class="px-1">
+  <h1 class="dynamic-title">태그</h1>
+  <div class="content">
+    {% set tags = get_taxonomy(kind="tags") %}
+    {% if tags.items | length == 0 %}
+    <p class="text-muted mt-3">아직 작성된 글이 없습니다.</p>
+    {% else %}
+    <div id="tags" class="d-flex flex-wrap mx-xl-2">
+      {% for term in tags.items %}
+      <div>
+        <a class="tag" href="{{ term.permalink | safe }}">{{ term.name }}<span class="text-muted">{{ term.page_count }}</span></a>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</article>
+{% endblock %}

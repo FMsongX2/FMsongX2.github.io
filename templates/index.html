@@ -1,11 +1,71 @@
 {% extends "base.html" %}
-{% block body_class %}page-plain{% endblock %}
 {% block content %}
-<main class="container">
-  {{ <profile active="posts" /> }}
-  {% set posts_section = get_section(path="posts/_index.md") %}
-  {% set posts = posts_section.pages %}
-  {% set active_tag = "" %}
-  {% include "partials/post_list.html" %}
-</main>
+<div id="post-list" class="flex-grow-1 px-xl-1">
+  {% if paginator.pages | length == 0 %}
+  <p class="text-muted">아직 작성된 글이 없습니다.</p>
+  {% else %}
+  {% for page in paginator.pages %}
+  {% set cover = <cover_url page={page} /> | trim %}
+  <article class="card-wrapper card">
+    <a href="{{ page.permalink | safe }}" class="post-preview{% if cover %} has-cover{% endif %}">
+      <div class="post-preview-body">
+        <div class="card-body d-flex flex-column">
+          <h1 class="card-title my-2 mt-md-0">{{ page.title }}</h1>
+          <div class="card-text content mt-0 mb-3">
+            <p>{{ <summary page={page} /> }}</p>
+          </div>
+          <div class="post-meta flex-grow-1 d-flex align-items-end">
+            <div class="me-auto">
+              <i class="far fa-calendar fa-fw me-1"></i>
+              {{ <datetime value={page.date} /> }}
+              {% if page.taxonomies.categories %}
+              <i class="far fa-folder-open fa-fw me-1"></i>
+              <span class="categories">{{ page.taxonomies.categories | join(sep=", ") }}</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% if cover %}
+      <div class="post-preview-thumb">
+        <div class="preview-img"><img src="{{ cover }}" alt="Preview Image" loading="lazy"></div>
+      </div>
+      {% endif %}
+    </a>
+  </article>
+  {% endfor %}
+  {% endif %}
+</div>
+
+{% if paginator.number_pagers > 1 %}
+{% set current = paginator.current_index %}
+{% set total = paginator.number_pagers %}
+<nav aria-label="Page Navigation">
+  <ul class="pagination align-items-center mt-4 mb-0">
+    <li class="page-item{% if not paginator.previous %} disabled{% endif %}">
+      <a class="page-link" href="{{ paginator.previous or "#" | safe }}" aria-label="previous-page"><i class="fas fa-angle-left"></i></a>
+    </li>
+    {# Shown: the first and last page, and the pages next to the current one. #}
+    {% set_global gap = false %}
+    {% for i in range(start=1, end=total + 1) %}
+    {% if i == 1 or i == total or (i >= current - 1 and i <= current + 1) or (current == 1 and i <= 3) or (current == total and i >= total - 2) %}
+    {% set_global gap = false %}
+    <li class="page-item{% if i == current %} active{% endif %}">
+      <a class="page-link" href="{% if i == 1 %}{{ paginator.first | safe }}{% else %}{{ paginator.base_url | safe }}{{ i }}/{% endif %}">{{ i }}</a>
+    </li>
+    {% elif not gap %}
+    {% set_global gap = true %}
+    <li class="page-item disabled"><span class="page-link">...</span></li>
+    {% endif %}
+    {% endfor %}
+    <li class="page-index align-middle">
+      <span>{{ current }}</span>
+      <span class="text-muted">/ {{ total }}</span>
+    </li>
+    <li class="page-item{% if not paginator.next %} disabled{% endif %}">
+      <a class="page-link" href="{{ paginator.next or "#" | safe }}" aria-label="next-page"><i class="fas fa-angle-right"></i></a>
+    </li>
+  </ul>
+</nav>
+{% endif %}
 {% endblock %}

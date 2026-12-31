@@ -1,0 +1,13 @@
+{# The ten tags with the most posts. #}
+{% set tags = get_taxonomy(kind="tags") %}
+{% if tags.items | length > 0 %}
+<section>
+  <h2 class="panel-heading">인기 태그</h2>
+  <div class="d-flex flex-wrap mt-3 mb-1 me-3">
+    {% set trending = tags.items | sort(attribute="page_count") | reverse %}
+    {% for term in trending[:10] %}
+    <a class="post-tag btn btn-outline-primary" href="{{ term.permalink | safe }}">{{ term.name }}</a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

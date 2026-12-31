@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}{{ config.title }}{% endblock %}</title>
   <meta name="description" content="{% block description %}{{ config.description }}{% endblock %}">
   <meta property="og:site_name" content="{{ config.title }}">
@@ -13,39 +13,108 @@
   <meta property="og:description" content="{{ config.description }}">
   {% endblock %}
   <link rel="alternate" type="application/atom+xml" title="{{ config.title }}" href="{{ get_url(path="atom.xml") | safe }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <script>
-    try {
-      var savedTheme = localStorage.getItem("theme");
-      if (savedTheme === "light" || savedTheme === "dark") document.documentElement.dataset.theme = savedTheme;
-    } catch (e) {}
+    (function () {
+      var root = document.documentElement;
+      var saved = null;
+      try {
+        saved = localStorage.getItem("theme");
+      } catch (e) {}
+      if (saved === "light" || saved === "dark") {
+        root.setAttribute("data-bs-theme", saved);
+        root.setAttribute("data-theme-persisted", "");
+      } else {
+        root.setAttribute("data-bs-theme", matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      }
+    })();
   </script>
   <link rel="stylesheet" href="{{ get_url(path="style.css", cachebust=true) | safe }}">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400&family=Source+Sans+Pro:wght@400;600;700;900&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.1.0/css/all.min.css">
   <link rel="stylesheet" href="{{ get_url(path="giallo-light.css", cachebust=true) | safe }}" data-code-theme="light" media="(prefers-color-scheme: light)">
   <link rel="stylesheet" href="{{ get_url(path="giallo-dark.css", cachebust=true) | safe }}" data-code-theme="dark" media="(prefers-color-scheme: dark)">
   <script>
     (function () {
-      var theme = document.documentElement.dataset.theme;
-      if (!theme) return;
+      var theme = document.documentElement.getAttribute("data-bs-theme");
       document.querySelectorAll("link[data-code-theme]").forEach(function (link) {
-        link.media = link.dataset.codeTheme === theme ? "all" : "not all";
+        link.media = link.getAttribute("data-code-theme") === theme ? "all" : "not all";
       });
     })();
   </script>
   <script defer src="{{ get_url(path="js/site.js", cachebust=true) | safe }}"></script>
 </head>
-<body class="{% block body_class %}{% endblock %}">
-  <header class="site-header" data-revealed="false">
-    <div class="site-header__inner">
-      <a class="site-header__title" href="{{ get_url(path="/") | safe }}">{{ config.title }}</a>
-      <div class="site-header__actions">
-        <a class="icon-button" href="{{ get_url(path="/") | safe }}#search" aria-label="검색" data-search-link>{{ <icon name="search" size={22} /> }}</a>
-        <button class="icon-button" type="button" aria-label="테마 전환" data-theme-toggle>
-          <span class="theme-icon theme-icon--light">{{ <icon name="sun" size={22} /> }}</span>
-          <span class="theme-icon theme-icon--dark">{{ <icon name="moon" size={22} /> }}</span>
-        </button>
+<body>
+  {% include "partials/sidebar.html" %}
+
+  <div id="main-wrapper" class="d-flex justify-content-center">
+    <div class="container d-flex flex-column px-xxl-5">
+      <header id="topbar-wrapper" class="flex-shrink-0" aria-label="Top Bar">
+        <div id="topbar" class="d-flex align-items-center justify-content-between px-lg-3 h-100">
+          <nav id="breadcrumb" aria-label="Breadcrumb">
+            {% block breadcrumb %}<span>홈</span>{% endblock %}
+          </nav>
+          <button type="button" id="sidebar-trigger" class="btn btn-link" aria-label="Sidebar">
+            <i class="fas fa-bars fa-fw"></i>
+          </button>
+          <div id="topbar-title">{% block topbar_title %}{{ config.title }}{% endblock %}</div>
+          <button type="button" id="search-trigger" class="btn btn-link" aria-label="Search">
+            <i class="fas fa-search fa-fw"></i>
+          </button>
+          <search id="search" class="align-items-center ms-3 ms-lg-0">
+            <i class="fas fa-search fa-fw"></i>
+            <input class="form-control" id="search-input" type="search" aria-label="search" autocomplete="off" placeholder="검색..." data-index="{{ get_url(path="search_index.ko.json") | safe }}">
+          </search>
+          <button type="button" class="btn btn-link text-decoration-none" id="search-cancel">취소</button>
+        </div>
+      </header>
+
+      <div class="row flex-grow-1">
+        <main aria-label="Main Content" class="col-12 col-lg-11 col-xl-9 px-md-4">
+          {% block content %}{% endblock %}
+        </main>
+
+        <aside aria-label="Panel" id="panel-wrapper" class="col-xl-3 ps-2 text-muted">
+          <div class="access">
+            {% include "partials/update_list.html" %}
+            {% include "partials/trending_tags.html" %}
+          </div>
+          {% block panel %}{% endblock %}
+        </aside>
+      </div>
+
+      <div class="row">
+        <div id="tail-wrapper" class="col-12 col-lg-11 col-xl-9 px-md-4">
+          {% block tail %}{% endblock %}
+          <footer aria-label="Site Info" class="d-flex flex-column justify-content-center text-muted flex-lg-row justify-content-lg-between align-items-lg-center pb-lg-3">
+            <p>© <em class="fst-normal">{{ config.extra.author }}</em>.</p>
+            <p>
+              Powered by <a href="https://www.getzola.org" target="_blank" rel="noopener">Zola</a>
+              with <a href="https://github.com/cotes2020/jekyll-theme-chirpy" target="_blank" rel="noopener">Chirpy</a> theme
+            </p>
+          </footer>
+        </div>
+      </div>
+
+      <div id="search-result-wrapper" class="d-flex justify-content-center d-none">
+        <div class="col-11 content">
+          <div id="search-hints">
+            {% include "partials/trending_tags.html" %}
+          </div>
+          <div id="search-results" class="d-flex flex-wrap justify-content-center text-muted mt-3"></div>
+        </div>
       </div>
     </div>
-  </header>
-  {% block content %}{% endblock %}
+
+    <aside aria-label="Scroll to Top">
+      <button id="back-to-top" type="button" class="btn btn-lg btn-box-shadow" aria-label="맨 위로">
+        <i class="fas fa-angle-up"></i>
+      </button>
+    </aside>
+  </div>
+
+  <div id="mask" class="d-none position-fixed w-100 h-100 z-1"></div>
 </body>
 </html>

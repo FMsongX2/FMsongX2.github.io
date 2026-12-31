@@ -92,7 +92,7 @@ struct NewArgs {
     #[arg(long, value_delimiter = ',')]
     tag: Vec<String>,
     #[arg(long)]
-    series: Option<String>,
+    category: Option<String>,
     #[arg(long)]
     description: Option<String>,
     /// 본문 Markdown 파일. `-`는 표준 입력
@@ -109,7 +109,7 @@ struct ListArgs {
     #[arg(long)]
     tag: Option<String>,
     #[arg(long)]
-    series: Option<String>,
+    category: Option<String>,
 }
 
 #[derive(Args)]
@@ -124,10 +124,10 @@ struct SetFields {
     /// 태그 전체를 바꿉니다. 빈 문자열이면 모두 지웁니다
     #[arg(long, value_delimiter = ',')]
     tag: Option<Vec<String>>,
-    #[arg(long, conflicts_with = "no_series")]
-    series: Option<String>,
+    #[arg(long, conflicts_with = "no_category")]
+    category: Option<String>,
     #[arg(long)]
-    no_series: bool,
+    no_category: bool,
     /// 시간대가 포함된 RFC 3339 시각
     #[arg(long, value_name = "RFC3339")]
     date: Option<String>,

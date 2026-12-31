@@ -25,9 +25,10 @@ fn source_attribute(tag: &str) -> (Option<&str>, &str) {
     let mut source = None;
     let mut rest = tag.trim_start_matches(is_gap);
     while !rest.is_empty() && !rest.starts_with('>') {
-        let name_end = rest[1..]
+        let first = rest.chars().next().map_or(0, char::len_utf8);
+        let name_end = rest[first..]
             .find(|c: char| is_gap(c) || c == '=' || c == '>')
-            .map_or(rest.len(), |i| i + 1);
+            .map_or(rest.len(), |i| i + first);
         let name = &rest[..name_end];
         rest = rest[name_end..].trim_start();
         if let Some(after) = rest.strip_prefix('=') {
@@ -65,6 +66,11 @@ pub fn unescape(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_src_after_multibyte_attribute() {
+        assert_eq!(image_sources(r#"<img 설명="그림" src="a.png">"#), ["a.png"]);
+    }
 
     #[test]
     fn finds_sources_in_varied_markup() {

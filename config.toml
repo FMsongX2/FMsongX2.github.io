@@ -1,9 +1,12 @@
 base_url = "https://fmsongx2.github.io"
 title = "hajung.log"
+author = "Hajung Yang"
 description = "양하정의 개발 블로그"
 default_language = "ko"
 
-compile_sass = true
+# The stylesheet is compiled with Dart Sass into static/style.css (see README); Zola's
+# built-in compiler drops rules that Chirpy's stylesheets rely on.
+compile_sass = false
 generate_feeds = true
 feed_filenames = ["atom.xml"]
 build_search_index = true
@@ -12,11 +15,11 @@ build_search_index = true
 skip_content_templating = ["**/*.md"]
 
 taxonomies = [
+    { name = "categories" },
     { name = "tags" },
-    { name = "series" },
 ]
-# Tag and series pages live under /posts/ so that /series/ can be an ordinary page
-# that also renders while no series exists yet.
+# Category and tag pages live under /posts/ so that /categories/ and /tags/ can be
+# ordinary pages that also render while no post exists yet.
 taxonomy_root = "posts"
 
 [markdown]
@@ -24,10 +27,10 @@ external_links_target_blank = true
 
 [markdown.highlighting]
 style = "class"
-light_theme = "one-light"
+light_theme = "github-light"
 dark_theme = "one-dark-pro"
 
-# Keep Korean in post, tag, series and heading URLs.
+# Keep Korean in post, category, tag and heading URLs.
 [slugify]
 paths = "safe"
 taxonomies = "safe"
@@ -39,12 +42,18 @@ include_description = true
 include_content = true
 
 [extra]
-# Profile shown on every page.
+# Sidebar profile.
 author = "Hajung Yang"
-bio = ""
-# Absolute URL, or a path inside `static/`. Empty shows the first letter of `author`.
+# Shown under the blog title in the sidebar; empty hides it.
+tagline = ""
+# Absolute URL, or a path inside `static/`.
 avatar = "https://github.com/FMsongX2.png?size=256"
-# Social links; empty values are hidden.
+# Sidebar links; empty values are hidden.
 github = "FMsongX2"
 email = ""
-homepage = ""
+
+# Cover shown in post lists and link previews for posts without their own thumbnail,
+# by category. Files are inside `static/`.
+[extra.covers]
+Cloud = "covers/gcp.png"
+Cluster = "covers/kubernetes.png"

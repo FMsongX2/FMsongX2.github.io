@@ -138,22 +138,28 @@ pub fn bundle_path(slug: &str) -> String {
 
 pub fn validate_slug(slug: &str) -> Result<()> {
     let forbidden = |c: char| matches!(c, '/' | '\\') || c.is_whitespace() || c.is_control();
-    // `/posts/tags/` and `/posts/series/` belong to the tag and series pages.
+    // `/posts/tags/` and `/posts/categories/` belong to the tag and category pages.
     if slug.is_empty()
-        || matches!(slug, "_index" | "tags" | "series")
+        || matches!(slug, "_index" | "tags" | "categories")
         || slug.starts_with(['.', '-'])
         || slug.contains(forbidden)
     {
         return Err(Error::usage(
             format!("사용할 수 없는 slug입니다: {slug:?}"),
-            "slug는 비어 있지 않아야 하고 `/`, `\\`, 공백, 제어 문자를 포함하거나 `.`, `-`로 시작할 수 없습니다. `_index`, `tags`, `series`도 쓸 수 없습니다.",
+            "slug는 비어 있지 않아야 하고 `/`, `\\`, 공백, 제어 문자를 포함하거나 `.`, `-`로 시작할 수 없습니다. `_index`, `tags`, `categories`도 쓸 수 없습니다.",
         ));
     }
     Ok(())
 }
 
+pub fn valid_taxonomy_term(term: &str) -> bool {
+    !term.contains(['#', '%', '/', '?', '\\']) && !term.contains(char::is_control)
+}
+
 fn is_root(dir: &Path) -> bool {
-    dir.join("config.toml").is_file() && dir.join(POSTS).is_dir()
+    dir.join("config.toml").is_file()
+        && fs::symlink_metadata(dir.join("content")).is_ok_and(|meta| meta.is_dir())
+        && fs::symlink_metadata(dir.join(POSTS)).is_ok_and(|meta| meta.is_dir())
 }
 
 fn no_site(dir: &Path) -> Error {

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ term.name }} | {{ config.title }}{% endblock %}
+{% block breadcrumb %}<span><a href="{{ get_url(path="/") | safe }}">홈</a></span><span><a href="{{ get_url(path="categories") | safe }}/">카테고리</a></span><span>{{ term.name }}</span>{% endblock %}
+{% block topbar_title %}카테고리{% endblock %}
+{% block content %}
+<article class="px-1">
+  <div id="page-category">
+    <h1 class="ps-lg-2">
+      <i class="far fa-folder-open fa-fw text-muted"></i>
+      {{ term.name }}
+      <span class="lead text-muted ps-2">{{ term.page_count }}</span>
+    </h1>
+    {{ <term_posts pages={term.pages} /> }}
+  </div>
+</article>
+{% endblock %}

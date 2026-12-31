@@ -1,0 +1,163 @@
+// The look is Chirpy (https://github.com/cotes2020/jekyll-theme-chirpy, MIT).
+// `chirpy/` holds its stylesheets unchanged; site-specific rules go below.
+
+@use 'chirpy/abstracts/variables' with (
+  $theme: ''
+);
+@use 'chirpy/vendors/bootstrap';
+@use 'chirpy/main';
+
+// Keep the mobile drawer above the mask.
+#sidebar {
+  z-index: 2;
+}
+
+// Code blocks are highlighted by Zola (Giallo), not Rouge.
+
+.highlight pre.giallo {
+  padding: 0 1rem;
+  background: none;
+  color: inherit;
+}
+
+.giallo-l {
+  display: inline-block;
+  width: 100%;
+  min-height: 1lh;
+}
+
+// Zola renders inline code without Rouge's class; these are Chirpy's
+// `code.highlighter-rouge` rules.
+
+.content :not(pre) > code {
+  padding: 3px 5px;
+  border-radius: 6px;
+  background-color: var(--inline-code-bg);
+  font-size: 0.85rem;
+  overflow-wrap: break-word;
+}
+
+.content a > code {
+  color: inherit;
+}
+
+// Table of contents rendered at build time (Chirpy builds it with tocbot).
+
+.toc-link {
+  color: currentColor;
+}
+
+#toc-wrapper .toc-link.is-active-link::before,
+#toc-popup .toc-link.is-active-link::before {
+  content: none;
+}
+
+#toc-wrapper .toc-list .toc-list {
+  padding-left: 0.75rem;
+}
+
+#toc .is-active-link {
+  box-shadow: inset 1px 0 0 var(--toc-highlight);
+}
+
+// The theme menu opens without Bootstrap's script.
+
+#mode-toggle + .dropdown-menu {
+  bottom: 100%;
+}
+
+// Keep post list thumbnails compact on the right of each row so text stays primary.
+
+#post-list .card .post-preview {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    inset: 0;
+    pointer-events: none;
+  }
+}
+
+#post-list .card .post-preview-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#post-list .card .has-cover .card-body {
+  padding: 1rem 0.75rem 1rem 1rem;
+
+  @media (min-width: 768px) {
+    padding: 1.35rem 1.25rem 1.15rem 1.5rem;
+  }
+}
+
+#post-list .card .post-preview-thumb {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 0.75rem 0.75rem 0;
+
+  @media (min-width: 576px) {
+    padding: 0.9rem 1rem 0.9rem 0;
+  }
+
+  @media (min-width: 768px) {
+    padding: 1rem 1.25rem 1rem 0;
+  }
+}
+
+#post-list .card .post-preview-thumb .preview-img {
+  width: 5.5rem;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(128 128 128 / 15%);
+  flex-shrink: 0;
+
+  @media (min-width: 576px) {
+    width: 7.5rem;
+  }
+
+  @media (min-width: 768px) {
+    width: 9.5rem;
+  }
+
+  @media (min-width: 1200px) {
+    width: 10.5rem;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 0.5rem;
+    object-fit: cover;
+  }
+}
+
+// Make full category card rows clickable without breaking Chirpy's colors.
+
+.categories a.card-header {
+  color: inherit;
+
+  .category-name {
+    color: var(--link-color);
+  }
+
+  &:hover {
+    .category-name {
+      text-decoration: underline;
+    }
+
+    .category-trigger {
+      background-color: var(--categories-hover-bg);
+
+      i {
+        color: var(--categories-icon-hover-color);
+      }
+    }
+  }
+}

@@ -1,11 +1,16 @@
 {% extends "base.html" %}
-{% block title %}{{ term.name }} - {{ config.title }}{% endblock %}
-{% block body_class %}page-plain{% endblock %}
+{% block title %}{{ term.name }} | {{ config.title }}{% endblock %}
+{% block breadcrumb %}<span><a href="{{ get_url(path="/") | safe }}">홈</a></span><span><a href="{{ get_url(path="tags") | safe }}/">태그</a></span><span>{{ term.name }}</span>{% endblock %}
+{% block topbar_title %}태그{% endblock %}
 {% block content %}
-<main class="container">
-  {{ <profile active="posts" /> }}
-  {% set posts = term.pages %}
-  {% set active_tag = term.name %}
-  {% include "partials/post_list.html" %}
-</main>
+<article class="px-1">
+  <div id="page-tag">
+    <h1 class="ps-lg-2">
+      <i class="fa fa-tag fa-fw text-muted"></i>
+      {{ term.name }}
+      <span class="lead text-muted ps-2">{{ term.page_count }}</span>
+    </h1>
+    {{ <term_posts pages={term.pages} /> }}
+  </div>
+</article>
 {% endblock %}

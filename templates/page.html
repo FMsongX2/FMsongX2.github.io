@@ -1,134 +1,163 @@
 {% extends "base.html" %}
-{% block title %}{{ page.title }} - {{ config.title }}{% endblock %}
-{% block description %}{{ <description page={page} /> }}{% endblock %}
+{% block title %}{{ page.title }} | {{ config.title }}{% endblock %}
+{% block description %}{{ <summary page={page} /> }}{% endblock %}
 {% block open_graph %}
 <meta property="og:type" content="article">
 <meta property="og:title" content="{{ page.title }}">
-<meta property="og:description" content="{{ <description page={page} /> }}">
+<meta property="og:description" content="{{ <summary page={page} /> }}">
 <meta property="article:published_time" content="{{ page.date }}">
 {% if page.updated %}<meta property="article:modified_time" content="{{ page.updated }}">{% endif %}
-{% if page.extra.thumbnail %}<meta property="og:image" content="{{ page.permalink | safe }}{{ page.extra.thumbnail }}">{% endif %}
+{% set cover = <cover_url page={page} /> | trim %}
+{% if cover %}<meta property="og:image" content="{{ cover }}">{% endif %}
 {% endblock %}
-{% block body_class %}page-plain{% endblock %}
-{% block content %}
-<main>
-  <article class="post">
-    <header class="post-head">
-      <h1 class="post-head__title">{{ page.title }}</h1>
-      <div class="post-head__sub">
-        <div class="post-head__info">
-          <span class="post-head__author"><a href="{{ get_url(path="/") | safe }}">{{ config.extra.author }}</a></span>
-          <span class="post-head__separator">·</span>
-          {{ <post_date value={page.date} /> }}
-        </div>
-        <button class="post-head__share" type="button" aria-label="링크 복사" data-copy-link>{{ <icon name="link" size={14} /> }}</button>
-      </div>
-      {% if page.taxonomies.tags %}
-      <div class="post-head__tags">{% for name in page.taxonomies.tags %}{{ <tag name={name} /> }}{% endfor %}</div>
-      {% endif %}
-    </header>
+{% block breadcrumb %}<span><a href="{{ get_url(path="/") | safe }}">홈</a></span><span>{{ page.title }}</span>{% endblock %}
+{% block topbar_title %}포스트{% endblock %}
 
-    <div class="post-rail">
-      <div class="post-rail__pill">
-        <button class="post-rail__button" type="button" aria-label="링크 복사" data-copy-link>{{ <icon name="link" size={20} /> }}</button>
+{% block content %}
+<article class="px-1" data-toc="{% if page.toc %}true{% else %}false{% endif %}">
+  <header>
+    <h1 data-toc-skip>{{ page.title }}</h1>
+    {% if page.description %}
+    <p class="post-desc fw-light mb-4">{{ page.description }}</p>
+    {% endif %}
+    <div class="post-meta text-muted">
+      <span>게시 {{ <datetime value={page.date} /> }}</span>
+      {% if page.updated and page.updated != page.date %}
+      <span>업데이트 {{ <datetime value={page.updated} /> }}</span>
+      {% endif %}
+      {% if page.extra.thumbnail and not (page.extra.thumbnail is starting_with(pat="covers/")) %}
+      <div class="mt-3 mb-3">
+        <div class="preview-img"><img src="{{ page.permalink }}{{ page.extra.thumbnail }}" alt="Preview Image" width="1200" height="630"></div>
+      </div>
+      {% endif %}
+      <div class="d-flex justify-content-between">
+        <span>By <em>{% if config.extra.github %}<a href="https://github.com/{{ config.extra.github }}">{{ config.extra.author }}</a>{% else %}{{ config.extra.author }}{% endif %}</em></span>
+        <div>
+          <span class="readtime" title="{{ page.word_count }} 단어"><em>{{ page.reading_time }} 분</em> 읽는 시간</span>
+        </div>
       </div>
     </div>
+  </header>
 
-    {% if page.toc %}
-    <div class="post-toc-rail">
-      <nav class="post-toc" aria-label="목차" data-toc>
-        {% for h1 in page.toc %}
-        <div class="post-toc__item" data-level="1"><a href="#{{ h1.id }}">{{ h1.title }}</a></div>
-        {% for h2 in h1.children %}
-        <div class="post-toc__item" data-level="2"><a href="#{{ h2.id }}">{{ h2.title }}</a></div>
-        {% for h3 in h2.children %}
-        <div class="post-toc__item" data-level="3"><a href="#{{ h3.id }}">{{ h3.title }}</a></div>
+  {% if page.toc %}
+  <button id="toc-solo-trigger" type="button" class="toc-trigger btn btn-outline-secondary btn-sm mt-3">
+    <span class="label ps-2 pe-1">바로가기</span>
+    <i class="fa-solid fa-angle-right fa-fw"></i>
+  </button>
+  <dialog id="toc-popup" class="p-0">
+    <div class="header d-flex flex-row align-items-center justify-content-between">
+      <div class="label text-truncate py-2 ms-4">{{ page.title }}</div>
+      <button id="toc-popup-close" type="button" class="btn-close btn-sm mx-3" aria-label="Close"></button>
+    </div>
+    <div id="toc-popup-content" class="px-4 py-3 pb-4"></div>
+  </dialog>
+  {% endif %}
+
+  <div class="content">
+    {{ page.content | safe }}
+  </div>
+
+  <div class="post-tail-wrapper text-muted">
+    {% if page.taxonomies.categories %}
+    <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+      <div class="post-meta">
+        <i class="far fa-folder-open fa-fw me-1"></i>
+        {% for name in page.taxonomies.categories -%}
+        <a href="{{ get_taxonomy_url(kind="categories", term=name) | safe }}">{{ name }}</a>{% if not loop.last %},{% endif %}
         {% endfor %}
-        {% endfor %}
-        {% endfor %}
-      </nav>
+      </div>
     </div>
     {% endif %}
+    {% if page.taxonomies.tags %}
+    <div class="post-tags">
+      <i class="fa fa-tags fa-fw me-1"></i>
+      {% for name in page.taxonomies.tags %}
+      <a href="{{ get_taxonomy_url(kind="tags", term=name) | safe }}" class="post-tag no-text-decoration">{{ name }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="post-tail-bottom d-flex justify-content-between align-items-center mt-5 pb-2">
+      <div class="license-wrapper"></div>
+      <div class="share-wrapper d-flex align-items-center">
+        <span class="share-label text-muted">공유하기</span>
+        <span class="share-icons">
+          <a href="https://twitter.com/intent/tweet?text={{ page.title | urlencode }}&url={{ page.permalink | urlencode }}" target="_blank" rel="noopener" title="Twitter" aria-label="Twitter"><i class="fa-fw fa-brands fa-square-x-twitter"></i></a>
+          <a href="https://www.facebook.com/sharer/sharer.php?title={{ page.title | urlencode }}&u={{ page.permalink | urlencode }}" target="_blank" rel="noopener" title="Facebook" aria-label="Facebook"><i class="fa-fw fab fa-facebook-square"></i></a>
+          <a href="https://t.me/share/url?url={{ page.permalink | urlencode }}&text={{ page.title | urlencode }}" target="_blank" rel="noopener" title="Telegram" aria-label="Telegram"><i class="fa-fw fab fa-telegram"></i></a>
+          <button id="copy-link" type="button" aria-label="Copy link" class="btn small" title="링크 복사하기" data-title-succeed="링크가 복사되었습니다!">
+            <i class="fa-fw fas fa-link pe-none fs-6"></i>
+          </button>
+        </span>
+      </div>
+    </div>
+  </div>
+</article>
+{% endblock %}
 
-    {% if page.taxonomies.series %}
-    {% set series = get_taxonomy_term(kind="series", term=page.taxonomies.series | first) %}
-    {% set series_pages = series.pages | sort(attribute="date") %}
-    {% set_global series_index = 0 %}
-    {% for item in series_pages %}{% if item.permalink == page.permalink %}{% set_global series_index = loop.index %}{% endif %}{% endfor %}
-    <section class="series-card" data-series-card>
-      <h2><a href="{{ series.permalink | safe }}">{{ series.name }}</a></h2>
-      <span class="series-card__ribbon" aria-hidden="true"></span>
-      <ol class="series-card__list" data-series-card-list hidden>
-        {% for item in series_pages %}
-        <li><a href="{{ item.permalink | safe }}"{% if loop.index == series_index %} class="is-current" aria-current="page"{% endif %}>{{ item.title }}</a></li>
-        {% endfor %}
-      </ol>
-      <div class="series-card__footer">
-        <button class="series-card__fold" type="button" aria-expanded="false" data-series-card-fold>
-          {{ <icon name="chevron-down" size={22} /> }}<span data-series-card-fold-label>목록 보기</span>
-        </button>
-        <div class="series-card__right">
-          <span class="series-card__counter">{{ series_index }}/{{ series_pages | length }}</span>
-          <div class="series-card__nav">
-            {% for item in series_pages %}{% if loop.index == series_index - 1 %}
-            <a class="series-card__nav-button" href="{{ item.permalink | safe }}" aria-label="시리즈 이전 글">{{ <icon name="chevron-left" size={18} /> }}</a>
-            {% endif %}{% endfor %}
-            {% if series_index == 1 %}
-            <span class="series-card__nav-button is-disabled" aria-hidden="true">{{ <icon name="chevron-left" size={18} /> }}</span>
-            {% endif %}
-            {% for item in series_pages %}{% if loop.index == series_index + 1 %}
-            <a class="series-card__nav-button" href="{{ item.permalink | safe }}" aria-label="시리즈 다음 글">{{ <icon name="chevron-right" size={18} /> }}</a>
-            {% endif %}{% endfor %}
-            {% if series_index == series_pages | length %}
-            <span class="series-card__nav-button is-disabled" aria-hidden="true">{{ <icon name="chevron-right" size={18} /> }}</span>
-            {% endif %}
+{% block panel %}
+{% if page.toc %}
+<div class="toc-border-cover z-3"></div>
+<section id="toc-wrapper" class="position-sticky ps-0 pe-4 pb-4">
+  <h2 class="panel-heading ps-3 pb-2 mb-0">바로가기</h2>
+  <nav id="toc">
+    <ul class="toc-list">
+      {% for heading in page.toc %}
+      <li class="toc-list-item">
+        <a class="toc-link" href="#{{ heading.id }}">{{ heading.title }}</a>
+        {% if heading.children %}
+        <ul class="toc-list">
+          {% for child in heading.children %}
+          <li class="toc-list-item"><a class="toc-link" href="#{{ child.id }}">{{ child.title }}</a></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </nav>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block tail %}
+{# Related posts: one point per shared tag, half a point per shared category; newer first on a tie. #}
+{% set posts = get_section(path="posts/_index.md") %}
+{% set own_tags = page.taxonomies.tags or [] %}
+{% set own_categories = page.taxonomies.categories or [] %}
+{% set scored = [{"rank": 0 - ([tag for tag in other.taxonomies.tags or [] if tag in own_tags] | length) - 0.5 * ([name for name in other.taxonomies.categories or [] if name in own_categories] | length), "page": other} for other in posts.pages if other.permalink != page.permalink] %}
+{% set related = [item for item in scored if item.rank < 0] | sort(attribute="rank") %}
+{% if related | length > 0 %}
+<aside id="related-posts" aria-labelledby="related-label">
+  <h3 class="mb-4" id="related-label">관련된 글</h3>
+  <nav class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4 mb-4">
+    {% for item in related[:3] %}
+    <article class="col">
+      <a href="{{ item.page.permalink | safe }}" class="post-preview card h-100">
+        <div class="card-body">
+          {{ <datetime value={item.page.date} /> }}
+          <h4 class="pt-0 my-2">{{ item.page.title }}</h4>
+          <div class="text-muted">
+            <p>{{ <summary page={item.page} /> }}</p>
           </div>
         </div>
-      </div>
-    </section>
-    {% endif %}
+      </a>
+    </article>
+    {% endfor %}
+  </nav>
+</aside>
+{% endif %}
 
-    {% if page.extra.thumbnail %}
-    <img class="post__thumbnail" src="{{ page.permalink | safe }}{{ page.extra.thumbnail }}" alt="{{ page.title }}">
-    {% endif %}
-
-    <div class="post__body">
-      <div class="typography">{{ page.content | safe }}</div>
-    </div>
-
-    <section class="post-profile">
-      <div class="post-profile__identity">
-        <a class="post-profile__avatar-link" href="{{ get_url(path="/") | safe }}" aria-label="{{ config.extra.author }} 프로필">{{ <avatar class="post-profile__avatar" /> }}</a>
-        <div>
-          <div class="post-profile__name"><a href="{{ get_url(path="/") | safe }}">{{ config.extra.author }}</a></div>
-          {% if config.extra.bio %}<p class="post-profile__bio">{{ config.extra.bio }}</p>{% endif %}
-        </div>
-      </div>
-      <div class="post-profile__divider"></div>
-      <div class="post-profile__links">{{ <social_links size={28} /> }}</div>
-    </section>
-
-    {% if page.lower or page.higher %}
-    <nav class="post-nav" aria-label="연관 포스트">
-      <div class="post-nav__slot">
-        {# Sorted by date, `higher` is the older post and `lower` the newer one. #}
-        {% if page.higher %}
-        <a class="post-nav__card" href="{{ page.higher.permalink | safe }}">
-          <span class="post-nav__icon">{{ <icon name="arrow-left" size={20} /> }}</span>
-          <span class="post-nav__text"><span class="post-nav__label">이전 포스트</span><strong>{{ page.higher.title }}</strong></span>
-        </a>
-        {% endif %}
-      </div>
-      <div class="post-nav__slot">
-        {% if page.lower %}
-        <a class="post-nav__card post-nav__card--next" href="{{ page.lower.permalink | safe }}">
-          <span class="post-nav__icon">{{ <icon name="arrow-right" size={20} /> }}</span>
-          <span class="post-nav__text"><span class="post-nav__label">다음 포스트</span><strong>{{ page.lower.title }}</strong></span>
-        </a>
-        {% endif %}
-      </div>
-    </nav>
-    {% endif %}
-  </article>
-</main>
+{# Sorted by date, `higher` is the older post and `lower` the newer one. #}
+<nav class="post-navigation d-flex justify-content-between" aria-label="Post Navigation">
+  {% if page.higher %}
+  <a href="{{ page.higher.permalink | safe }}" class="btn btn-outline-primary" aria-label="이전 글"><p>{{ page.higher.title }}</p></a>
+  {% else %}
+  <div class="btn btn-outline-primary disabled" aria-label="이전 글"><p>-</p></div>
+  {% endif %}
+  {% if page.lower %}
+  <a href="{{ page.lower.permalink | safe }}" class="btn btn-outline-primary" aria-label="다음 글"><p>{{ page.lower.title }}</p></a>
+  {% else %}
+  <div class="btn btn-outline-primary disabled" aria-label="다음 글"><p>-</p></div>
+  {% endif %}
+</nav>
 {% endblock %}

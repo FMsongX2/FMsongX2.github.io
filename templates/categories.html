@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}카테고리 | {{ config.title }}{% endblock %}
+{% block breadcrumb %}<span><a href="{{ get_url(path="/") | safe }}">홈</a></span><span>카테고리</span>{% endblock %}
+{% block topbar_title %}카테고리{% endblock %}
+{% block content %}
+<article class="px-1">
+  <h1 class="dynamic-title">카테고리</h1>
+  <div class="content">
+    {% set categories = get_taxonomy(kind="categories") %}
+    {% if categories.items | length == 0 %}
+    <p class="text-muted mt-3">아직 작성된 글이 없습니다.</p>
+    {% else %}
+    {% for term in categories.items %}
+    <div class="card categories">
+      <a href="{{ term.permalink | safe }}" class="card-header d-flex justify-content-between align-items-center text-decoration-none">
+        <span class="ms-2">
+          <i class="far fa-folder fa-fw"></i>
+          <span class="category-name mx-2">{{ term.name }}</span>
+          <span class="text-muted small font-weight-light">{{ term.page_count }} 포스트</span>
+        </span>
+        <span class="category-trigger" aria-hidden="true"><i class="fas fa-fw fa-angle-right"></i></span>
+      </a>
+    </div>
+    {% endfor %}
+    {% endif %}
+  </div>
+</article>
+{% endblock %}

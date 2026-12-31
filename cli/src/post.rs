@@ -22,7 +22,7 @@ pub struct PostInfo {
     pub draft: bool,
     pub tags: Vec<String>,
     #[serde(serialize_with = "first_only")]
-    pub series: Vec<String>,
+    pub category: Vec<String>,
     pub description: Option<String>,
     pub thumbnail: Option<String>,
     pub path: PathBuf,
@@ -30,10 +30,10 @@ pub struct PostInfo {
 }
 
 fn first_only<S: Serializer>(
-    series: &[String],
+    category: &[String],
     serializer: S,
 ) -> std::result::Result<S::Ok, S::Error> {
-    series.first().serialize(serializer)
+    category.first().serialize(serializer)
 }
 
 /// index.md 한 개. 수정하지 않은 TOML 서식과 본문은 그대로 보존한다.
@@ -53,8 +53,12 @@ pub struct Post {
 impl Post {
     pub fn load(site: &Site, slug: &str) -> Result<Self> {
         validate_slug(slug)?;
-        let path = site.bundle_dir(slug).join("index.md");
-        if !bundle::contains(&site.posts_dir(), slug) {
+        let dir = site.bundle_dir(slug);
+        let path = dir.join("index.md");
+        if !bundle::contains(&site.posts_dir(), slug)
+            || !bundle::contains(&dir, "index.md")
+            || !fs::symlink_metadata(&path).is_ok_and(|meta| meta.is_file())
+        {
             return Err(not_found(slug));
         }
         let raw = fs::read_to_string(&path).map_err(|e| match e.kind() {
@@ -141,7 +145,7 @@ impl Post {
                     .ok_or_else(|| self.wrong_type("draft", "true 또는 false"))?,
             },
             tags: self.strings(taxonomies, "tags")?,
-            series: self.strings(taxonomies, "series")?,
+            category: self.strings(taxonomies, "categories")?,
             description: self.string(root, "description")?,
             thumbnail: match extra {
                 Some(extra) => self.string(extra, "thumbnail")?,
@@ -160,8 +164,8 @@ impl Post {
         self.set_in(TAXONOMIES, "tags", tags.iter().collect::<Array>())
     }
 
-    pub fn set_series(&mut self, name: &str) -> Result<()> {
-        self.set_in(TAXONOMIES, "series", Array::from_iter([name]))
+    pub fn set_category(&mut self, name: &str) -> Result<()> {
+        self.set_in(TAXONOMIES, "categories", Array::from_iter([name]))
     }
 
     pub fn set_thumbnail(&mut self, file: &str) -> Result<()> {
@@ -172,8 +176,8 @@ impl Post {
         self.remove(None, key)
     }
 
-    pub fn remove_series(&mut self) -> Result<()> {
-        self.remove(Some(TAXONOMIES), "series")
+    pub fn remove_category(&mut self) -> Result<()> {
+        self.remove(Some(TAXONOMIES), "categories")
     }
 
     pub fn remove_thumbnail(&mut self) -> Result<()> {

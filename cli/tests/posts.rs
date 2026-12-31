@@ -17,7 +17,7 @@ fn new_post_round_trips_through_list_and_show() {
             "rust, zola",
             "--tag",
             "rust,도구",
-            "--series",
+            "--category",
             "연재",
             "--description",
             "소개",
@@ -30,7 +30,7 @@ fn new_post_round_trips_through_list_and_show() {
     assert_eq!(created["title"], "제목 \"하나\"");
     assert_eq!(created["draft"], true);
     assert_eq!(created["tags"], json!(["rust", "zola", "도구"]));
-    assert_eq!(created["series"], "연재");
+    assert_eq!(created["category"], "연재");
     assert_eq!(created["description"], "소개");
     assert_eq!(created["updated"], Value::Null);
     assert_eq!(created["thumbnail"], Value::Null);
@@ -66,7 +66,7 @@ fn new_refuses_existing_slug() {
 #[test]
 fn new_refuses_slugs_that_would_not_match_the_url() {
     let blog = Blog::new();
-    for slug in ["2026-12-25-글", "왜?", "c#"] {
+    for slug in ["2026-12-25-글", "왜?", "c#", "_index", "tags", "categories"] {
         let (exit, error) = blog.fail(&["new", slug, "--title", "t"]);
         assert_eq!((exit, &error["code"]), (2, &json!("INVALID_ARGUMENT")));
     }
@@ -125,7 +125,7 @@ description = "지울 소개"
 
 [taxonomies]
 tags = ["a"]
-series = ["연재"]
+categories = ["연재"]
 
 [extra]
 custom   =   { keep = true }
@@ -144,21 +144,21 @@ custom   =   { keep = true }
         "--no-description",
         "--tag",
         "x,y",
-        "--no-series",
+        "--no-category",
         "--date",
         "2026-02-01T00:00:00Z",
         "--thumbnail",
         "cover.png",
     ]);
     assert_eq!(post["title"], "새 제목");
-    assert_eq!(post["series"], Value::Null);
+    assert_eq!(post["category"], Value::Null);
     assert_eq!(post["thumbnail"], "cover.png");
     let expected = original
         .replace("원래 제목", "새 제목")
         .replace("2026-01-01T09", "2026-02-01T09")
         .replace("description = \"지울 소개\"\n", "")
         .replace("[\"a\"]", "[\"x\", \"y\"]")
-        .replace("series = [\"연재\"]\n", "")
+        .replace("categories = [\"연재\"]\n", "")
         .replace("true }\n", "true }\nthumbnail = \"cover.png\"\n");
     assert_eq!(blog.read("content/posts/a/index.md"), expected);
 }
@@ -178,7 +178,7 @@ fn set_replaces_body_and_rejects_bad_input() {
         &["set", "a", "--date", "2026-01-01"],
         &["set", "a", "--thumbnail", "none.png"],
         &["set", "a", "--thumbnail", "../_index.md"],
-        &["set", "a", "--series", "s", "--no-series"],
+        &["set", "a", "--category", "s", "--no-category"],
     ] {
         let (exit, error) = blog.fail(args);
         assert_eq!((exit, &error["code"]), (2, &json!("INVALID_ARGUMENT")));
@@ -225,7 +225,7 @@ fn check_collects_metadata_and_build_problems() {
     blog.write(
         "content/posts/meta/index.md",
         &format!(
-            "+++\ntitle = \" \"\ndescription = \"{}\"\n[taxonomies]\nseries = [\"a\", \"b\"]\n[extra]\nthumbnail = \"no.png\"\n+++\n",
+            "+++\ntitle = \" \"\ndescription = \"{}\"\n[taxonomies]\ncategories = [\"a\", \"b\"]\n[extra]\nthumbnail = \"no.png\"\n+++\n",
             "가".repeat(151)
         ),
     );
@@ -253,7 +253,7 @@ fn check_collects_metadata_and_build_problems() {
             (Some("meta"), "EMPTY_TITLE"),
             (Some("meta"), "MISSING_DATE"),
             (Some("meta"), "DESCRIPTION_TOO_LONG"),
-            (Some("meta"), "TOO_MANY_SERIES"),
+            (Some("meta"), "TOO_MANY_CATEGORIES"),
             (Some("meta"), "MISSING_THUMBNAIL"),
             (None, "BUILD_FAILED"),
         ]
@@ -298,4 +298,123 @@ fn finds_the_site_from_nested_directory_env_and_option() {
 
     let (exit, error) = failure(blog_command(elsewhere.path()).arg("list").output().unwrap());
     assert_eq!((exit, &error["code"]), (1, &json!("NO_SITE")));
+}
+
+#[test]
+fn set_accepts_shared_cover_and_rejects_invalid_paths() {
+    let blog = Blog::new();
+    blog.write("static/covers/gcp.png", "");
+    blog.write("static/style.css", "");
+    blog.ok(&["new", "a", "--title", "t"]);
+
+    let updated = blog.ok(&["set", "a", "--thumbnail", "covers/gcp.png"]);
+    assert_eq!(updated["thumbnail"], "covers/gcp.png");
+    assert_eq!(blog.ok(&["check", "a"])["ok"], true);
+
+    blog.write("content/posts/a/covers/private.png", "");
+    blog.write("content/posts/a/notes.MD", "");
+    for ch in ['#', '?', '%', '"', '\'', '<', '>', ' ', '\t', '\x01'] {
+        let file = format!("cover{ch}1.png");
+        blog.write(&format!("content/posts/a/{file}"), "");
+        assert_eq!(
+            blog.fail(&["set", "a", "--thumbnail", &file]).1["code"],
+            "INVALID_ARGUMENT"
+        );
+    }
+    for bad in [
+        "covers/missing.png",
+        "covers/GCP.png",
+        "covers/../style.css",
+        "covers/private.png",
+        "index.md",
+        "notes.MD",
+    ] {
+        let (exit, error) = blog.fail(&["set", "a", "--thumbnail", bad]);
+        assert_eq!(
+            (exit, &error["code"]),
+            (2, &json!("INVALID_ARGUMENT")),
+            "{bad}"
+        );
+    }
+    assert_eq!(blog.ok(&["show", "a"])["thumbnail"], "covers/gcp.png");
+}
+
+fn check_problems(blog: &Blog) -> Vec<Value> {
+    let output = blog
+        .command(&["check", "a", "--no-build"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let mut report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    serde_json::from_value(report["problems"].take()).unwrap()
+}
+
+#[test]
+fn rejects_symlinked_posts_and_assets() {
+    use std::os::unix::fs::symlink;
+
+    let blog = Blog::new();
+    blog.ok(&["new", "a", "--title", "original"]);
+    let posts = blog.root().join("content/posts");
+    symlink("a", posts.join("alias")).unwrap();
+    std::fs::create_dir(posts.join("linked")).unwrap();
+    symlink("../a/index.md", posts.join("linked/index.md")).unwrap();
+    for slug in ["alias", "linked"] {
+        assert_eq!(
+            blog.fail(&["set", slug, "--title", "changed"]).1["code"],
+            "NOT_FOUND"
+        );
+    }
+    assert_eq!(blog.ok(&["show", "a"])["title"], "original");
+
+    blog.write("outside/real.png", "image");
+    symlink("../../../outside/real.png", posts.join("a/link.png")).unwrap();
+    symlink("../../../outside", posts.join("a/images")).unwrap();
+    for file in ["link.png", "images/real.png"] {
+        assert!(posts.join("a").join(file).is_file());
+        assert_eq!(
+            blog.fail(&["set", "a", "--thumbnail", file]).1["code"],
+            "INVALID_ARGUMENT"
+        );
+    }
+    blog.ok_with_stdin(&["set", "a", "--file", "-"], "![x](images/real.png)");
+    assert_eq!(check_problems(&blog)[0]["code"], "MISSING_FILE");
+}
+
+#[test]
+fn check_rejects_directory_images_but_accepts_nested_files() {
+    let blog = Blog::new();
+    blog.ok_with_stdin(
+        &["new", "a", "--title", "t", "--file", "-"],
+        "![x](files) [pdf](files/a.pdf#page=2)",
+    );
+    blog.write("content/posts/a/files/a.pdf", "pdf");
+    let problems = check_problems(&blog);
+    assert_eq!(problems.len(), 1);
+    assert_eq!(problems[0]["code"], "MISSING_FILE");
+    assert!(problems[0]["message"].as_str().unwrap().ends_with("files"));
+}
+
+#[test]
+fn unsafe_taxonomy_terms_fail_new_set_and_check() {
+    let blog = Blog::new();
+    blog.ok(&["new", "a", "--title", "t"]);
+    for term in ["C#", "A/B", "100%", "a?b", r"a\b", "a\tb"] {
+        for (option, key) in [("--tag", "tags"), ("--category", "categories")] {
+            for args in [
+                &["new", "b", "--title", "t", option, term][..],
+                &["set", "a", option, term],
+            ] {
+                let (exit, error) = blog.fail(args);
+                assert_eq!((exit, &error["code"]), (2, &json!("INVALID_ARGUMENT")));
+            }
+            blog.write(
+                "content/posts/a/index.md",
+                &format!(
+                    "+++\ntitle = 't'\ndate = 2020-01-01\n[taxonomies]\n{key} = [{term:?}]\n+++\n"
+                ),
+            );
+            assert_eq!(check_problems(&blog)[0]["code"], "INVALID_TAXONOMY_TERM");
+        }
+    }
 }

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="{{ lang }}">
+  <title>{{ config.title }}{% if term %} - {{ term.name }}{% elif section and section.title %} - {{ section.title }}{% endif %}</title>
+  {% if config.description %}<subtitle>{{ config.description }}</subtitle>{% endif %}
+  <link rel="self" type="application/atom+xml" href="{{ feed_url }}"/>
+  <link rel="alternate" type="text/html" href="{% if section %}{{ section.permalink }}{% else %}{{ config.base_url }}{% endif %}"/>
+  <id>{{ feed_url }}</id>
+  <author><name>{{ config.author | default(value=config.extra.author) }}</name></author>
+  {% set rfc3339 = "%Y-%m-%dT%H:%M:%S%:z" %}
+  {% if pages | length > 0 %}
+  {% set dates = [(page.updated or page.date) | date(format="%s") | int for page in pages] | sort %}
+  <updated>{{ dates[-1] | date(format=rfc3339) }}</updated>
+  {% else %}
+  <updated>{{ now() | date(format=rfc3339) }}</updated>
+  {% endif %}
+  {% for page in pages %}
+  <entry xml:lang="{{ page.lang }}">
+    <title>{{ page.title }}</title>
+    <published>{{ page.date | date(format=rfc3339) }}</published>
+    <updated>{{ (page.updated or page.date) | date(format=rfc3339) }}</updated>
+    {% for author in page.authors %}
+    <author><name>{{ author }}</name></author>
+    {% else %}
+    <author><name>{{ config.author }}</name></author>
+    {% endfor %}
+    <link rel="alternate" type="text/html" href="{{ page.permalink }}"/>
+    <id>{{ page.permalink }}</id>
+    {% if page.summary %}<summary type="html">{{ page.summary }}</summary>{% endif %}
+    <content type="html" xml:base="{{ page.permalink }}">{{ page.content }}</content>
+  </entry>
+  {% endfor %}
+</feed>
